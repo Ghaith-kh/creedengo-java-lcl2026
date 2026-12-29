@@ -1,28 +1,21 @@
-Tests validés, y compris tes décisions, avec ces ajouts :
+Choix confirmés, avec deux ajouts et leurs tests, valeurs factices
+uniquement :
+1. Valeur par défaut d'un placeholder : si la clé ou le nom du
+   placeholder est sensible (password, secret, token...), masquer la
+   partie après « : ».
+   password=${DB_PASSWORD:abc123} -> password=${DB_PASSWORD:***}
+   ${DB_PASSWORD:abc123} seul -> ${DB_PASSWORD:***}
+   password=${DB_PASSWORD} et ${server.port:8080} restent inchangés.
+2. Bearer ou Basic seul : masquer aussi une valeur uniquement
+   alphabétique de 20 caractères ou plus.
 
-1. Masquage générique, dans jira_ticket.py, appliqué APRÈS common.mask
-   et AVANT toute troncature, sur le titre et tous les textes de log, de
-   test et d'IA. Remplacer la valeur par ***, garder le nom :
-   - Authorization / Bearer / Basic suivi d'une valeur
-   - password, passwd, pwd, secret, token, api_key, apikey, suivis de
-     = ou : et d'une valeur (casse ignorée, préfixe et suffixe admis,
-     ex. spring.datasource.password=..., "token": "...")
-   - jetons connus : glpat-, ghp_, github_pat_, ATATT, JWT (eyJ...)
-   - blocs BEGIN ... PRIVATE KEY
-   Ne pas masquer un nom de propriété ni un placeholder : 
-   "Could not resolve placeholder 'DB_PASSWORD' in value
-   \"${DB_PASSWORD}\"" et password=${DB_PASSWORD} restent lisibles.
-2. Tests : un par motif, les deux cas à ne pas masquer, un secret placé
-   à cheval sur la limite de troncature, et des valeurs factices
-   uniquement.
-3. Label unique : secupdate-<chemin avec "-">-mr-<iid>-<hash>, hash =
-   8 premiers caractères du sha256 de "<parent_path>!<mr_iid>". 255
-   caractères max, en tronquant le chemin, jamais le hash. Test :
-   lcl/pay-x/y et lcl/pay/x-y donnent deux labels différents.
-4. parent_path avec un espace -> ValueError.
-
-Rappelle en une ligne ce que couvre common.mask (fichier, lignes).
-Puis écris jira_ticket.py, montre le diff et attends ma validation.
-Après validation : test_jira_ticket, puis la suite complète une seule
-fois, et affiche la description générée pour le cas réel fraudempa.
+Ensuite :
+3. Lance test_jira_ticket. S'il y a un échec, donne le message et la
+   cause, corrige le code, pas le test, et signale-moi tout test que tu
+   penses faux.
+4. Lance la suite complète une seule fois : nombre de tests et résultat.
+5. Génère la description du cas réel fraudempa et écris-la dans
+   %TEMP%\ticket_fraudempa.txt, avec le titre et les labels en tête.
+   Donnée d'exemple pour la MR : iid 30, liens fictifs.
+6. Donne git status --short.
 Mêmes interdictions git, pas de commit, pas de push.
