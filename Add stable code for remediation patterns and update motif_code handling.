@@ -1,0 +1,58 @@
+<objectif>
+Donner un code stable à tous les motifs de la remédiation : motif_codes
+pour motifs[], et un nouveau champ commit.motif_code pour commit.motif.
+Rien sur Jira dans cette étape.
+</objectif>
+
+<regles>
+1. Compléter MotifCode et ajouter dans motifs.py une Enum Famille
+   (TICKET, WARN, AUCUN) et une table FAMILLES {MotifCode: Famille} :
+   TICKET :
+   - ENVIRONNEMENT, CORRECTIF_ABSENT
+   - CORRECTIF_REJETE : aussi correctif_rejete présent, preuves_rejetees
+     > 0, confiance insuffisante, version proposée absente ou non
+     supérieure
+   - MONTEE_MAJEURE, LIB_SENSIBLE, LEVIER_INTROUVABLE, VERIFY_KO
+   - POM_MANUEL : fins de ligne mixtes dans le POM
+   - DEJA_TENTE, ESSAIS_EPUISES
+   WARN :
+   - MR_MODIFIEE : MR modifiée, checkout différent du SHA analysé
+   - ERREUR_GIT : branche inconnue, fetch, checkout, HEAD, commit,
+     export, push
+   - CONTROLE_IMPOSSIBLE : liste sensible indisponible, contrôle en
+     échec, version actuelle introuvable, compteur illisible,
+     max_attempts ou fix_key invalide
+   - FORMAT_INATTENDU : format diagnostics.json, confiance ou
+     preuves_rejetees invalide, lien diagnostic absent
+   - DIFF_INATTENDU : diff différent, fichiers inattendus, fins de ligne
+     modifiées au commit
+   - ERREUR_INATTENDUE : erreur inattendue, décision manquante
+   AUCUN :
+   - UN_SEUL_CORRECTIF
+2. Le code est posé là où le motif est créé, y compris dans attempts.py
+   et _position_clone (sync_motif). Jamais déduit du texte.
+3. commit.motif_code : chaîne pour COMMIT_REFUSE et COMMIT_ECHEC, null
+   pour COMMITE et COUVERT.
+</regles>
+
+<contraintes>
+- Textes des motifs, statuts et décisions inchangés ; schema_version 1.
+- Évolution minimale, bibliothèque standard, unittest.
+- Tests d'abord :
+  a) chaque MotifCode a exactement une famille
+  b) un test par motif, en étendant les tests existants si possible
+  c) tout statut REFUSE, LEVIER_INTROUVABLE ou VERIFY_KO a au moins un
+     motif_code ; APPLIQUE_SHADOW a []
+  d) tout COMMIT_REFUSE ou COMMIT_ECHEC a un motif_code connu
+- Le test e) de test_remediation_motifs attendait [] : le mettre à jour
+  avec le bon code (sync_motif, non_dict, sans_analyse). Ne modifier
+  aucune autre assertion existante sans me le signaler.
+- Aucun secret. Ne commite pas et ne pousse pas.
+</contraintes>
+
+<format>
+1. Plan avec un tableau motif -> code -> famille -> ligne. Signale tout
+   motif que je n'ai pas classé, sans choisir à ma place. Attends.
+2. Tests en échec, puis diff du code. Attends ma validation.
+3. Tests ciblés, puis suite complète une seule fois.
+</format>
