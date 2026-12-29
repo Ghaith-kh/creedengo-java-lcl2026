@@ -1,11 +1,49 @@
-L'état du dépôt est réparé. Diff validé, applique le code.
-1. N'utilise plus git checkout, restore, reset, stash, add ou clean.
-2. Conserve les fins de ligne d'origine des 3 fichiers. Après
-   application, git diff --stat doit rester proche de 147 insertions et
-   46 suppressions. Sinon, arrête-toi.
-3. Montre le diff réel de la branche A5 (librairie sensible inconnue) et
-   de position_clone.
-4. Lance les tests ciblés, puis la suite complète une seule fois s'ils
-   sont verts. Donne le nombre de tests, le résultat et
-   git status --short.
-Ne commite pas et ne pousse pas.
+<objectif>
+Créer scripts/secupdate/jira_decision.py : une fonction pure decide() qui
+dit si un ticket Jira est nécessaire pour un parent. Aucun appel Jira,
+aucun branchement dans le pipeline.
+</objectif>
+
+<regles>
+decide(verification_rouge, resultats) -> JiraDecision(action, codes,
+enfants), dataclass immuable. action = Famille (TICKET, WARN, AUCUN).
+resultats = contenus des result.json d'un même parent.
+
+Par enfant (codes = motif_codes + commit.motif_code) :
+1. au moins un code WARN, un code inconnu, ou un statut REFUSE,
+   LEVIER_INTROUVABLE, VERIFY_KO sans code -> WARN
+2. sinon au moins un code TICKET -> TICKET
+3. sinon -> AUCUN (COUVERT, UN_SEUL_CORRECTIF, shadow, --no-push)
+
+Pour le parent, dans cet ordre :
+1. vérification verte -> AUCUN
+2. aucun résultat alors que c'est rouge -> WARN
+3. un enfant COMMITE avec pushed=true -> AUCUN, la boucle continue
+4. au moins un enfant TICKET -> TICKET ; les enfants WARN sont cités
+5. au moins un enfant WARN -> WARN
+6. sinon -> AUCUN
+
+enfants : microservice, famille, codes, triés par nom.
+Entrée mal formée (non dict, champ absent, bloc commit absent) -> WARN
+pour l'enfant s'il est inexploitable, jamais d'exception.
+</regles>
+
+<contraintes>
+- Fonction pure : ni réseau, ni fichier, ni os.environ, ni date.
+- Réutiliser MotifCode, Famille et FAMILLES. Ne modifier aucun fichier
+  existant.
+- Bibliothèque standard, unittest, tests d'abord : un test par règle,
+  l'ordre des priorités, et le cas réel fraudempa (msfrdvopread et
+  msfrdvopwrite ENVIRONNEMENT, msfrdvop CORRECTIF_ABSENT -> TICKET).
+- N'utilise pas git checkout, restore, reset, stash, add ou clean.
+- Ne commite pas et ne pousse pas.
+</contraintes>
+
+<format>
+1. Avant tout, réponds sans rien modifier : après le push de l'essai 2,
+   un pipeline de re-vérification est-il déclenché ? Cite le fichier, la
+   ligne et la condition.
+2. Tests en échec et leur diff, puis diff du code. Attends ma validation
+   à chaque fois.
+3. Tests ciblés, puis suite complète une seule fois.
+</format>
