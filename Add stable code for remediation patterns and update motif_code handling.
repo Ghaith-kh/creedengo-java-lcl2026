@@ -1,25 +1,28 @@
-Tableau et signature validés, avec ces précisions :
+Tests validés, y compris tes décisions, avec ces ajouts :
 
-1. parent_path : paramètre explicite, sans repli. parent_path et mr_iid
-   forment la clé anti-doublon : si parent_path est vide ou sans "/", ou
-   si mr_iid n'est pas un entier positif -> ValueError. C'est la seule
-   exception autorisée ; l'appelant en fera un WARN.
-2. Oui, JSON déjà chargés (dict).
-3. Oui, essais issus des trailers git. En essais épuisés,
-   verification = final/verification.json : phase, tests et CVE viennent
-   de là en priorité, diagnostics seulement en repli.
-   Ajoute diagnostics_essai=None (int). S'il est fourni, le titre de la
-   section devient « Analyse IA de l'essai <n>, antérieure à la
-   vérification finale (à vérifier) ».
-4. <n> = enfants TICKET uniquement. Les enfants WARN sont listés à part
-   dans « À faire ». Si n = 0 (essais épuisés sans liste) :
-   [Sécurité] <parent court> : vérification toujours en échec (MR !<iid>)
-5. env devient obligatoire : le masquage ne doit jamais être désactivé
-   par oubli. Le masquage s'applique aussi au titre.
+1. Masquage générique, dans jira_ticket.py, appliqué APRÈS common.mask
+   et AVANT toute troncature, sur le titre et tous les textes de log, de
+   test et d'IA. Remplacer la valeur par ***, garder le nom :
+   - Authorization / Bearer / Basic suivi d'une valeur
+   - password, passwd, pwd, secret, token, api_key, apikey, suivis de
+     = ou : et d'une valeur (casse ignorée, préfixe et suffixe admis,
+     ex. spring.datasource.password=..., "token": "...")
+   - jetons connus : glpat-, ghp_, github_pat_, ATATT, JWT (eyJ...)
+   - blocs BEGIN ... PRIVATE KEY
+   Ne pas masquer un nom de propriété ni un placeholder : 
+   "Could not resolve placeholder 'DB_PASSWORD' in value
+   \"${DB_PASSWORD}\"" et password=${DB_PASSWORD} restent lisibles.
+2. Tests : un par motif, les deux cas à ne pas masquer, un secret placé
+   à cheval sur la limite de troncature, et des valeurs factices
+   uniquement.
+3. Label unique : secupdate-<chemin avec "-">-mr-<iid>-<hash>, hash =
+   8 premiers caractères du sha256 de "<parent_path>!<mr_iid>". 255
+   caractères max, en tronquant le chemin, jamais le hash. Test :
+   lcl/pay-x/y et lcl/pay/x-y donnent deux labels différents.
+4. parent_path avec un espace -> ValueError.
 
-Avant les tests, réponds à une question : common.mask masque-t-il
-seulement les valeurs de env, ou aussi des motifs génériques (Bearer,
-password=, token=, URL avec identifiants) ? Cite les lignes.
-
-Ensuite, écris les tests, montre leurs échecs et arrête-toi.
+Rappelle en une ligne ce que couvre common.mask (fichier, lignes).
+Puis écris jira_ticket.py, montre le diff et attends ma validation.
+Après validation : test_jira_ticket, puis la suite complète une seule
+fois, et affiche la description générée pour le cas réel fraudempa.
 Mêmes interdictions git, pas de commit, pas de push.
