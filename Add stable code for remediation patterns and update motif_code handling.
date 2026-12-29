@@ -1,49 +1,20 @@
-<objectif>
-Créer scripts/secupdate/jira_decision.py : une fonction pure decide() qui
-dit si un ticket Jira est nécessaire pour un parent. Aucun appel Jira,
-aucun branchement dans le pipeline.
-</objectif>
+Tests et choix de conception validés. Ajoute d'abord ces cas, tous en
+WARN et sans exception :
+1. verification_rouge qui n'est pas un booléen (None, "false") : l'état
+   de la vérification est inconnu. À évaluer avant la règle « verte ».
+2. statut inconnu (hors APPLIQUE_SHADOW, REFUSE, LEVIER_INTROUVABLE,
+   VERIFY_KO).
+3. commit.decision COMMIT_REFUSE ou COMMIT_ECHEC sans motif_code, ou
+   decision inconnue.
+4. motif_codes contenant une valeur non textuelle (None, dict) : ne doit
+   pas casser le tri ni la déduplication.
 
-<regles>
-decide(verification_rouge, resultats) -> JiraDecision(action, codes,
-enfants), dataclass immuable. action = Famille (TICKET, WARN, AUCUN).
-resultats = contenus des result.json d'un même parent.
+Ensuite, écris scripts/secupdate/jira_decision.py. Montre le diff du
+code et attends ma validation avant d'appliquer. Puis lance
+test_jira_decision et test_motif_codes, et enfin la suite complète une
+seule fois.
+Mêmes interdictions : pas de git checkout, restore, reset, stash, add ou
+clean, pas de commit, pas de push.
 
-Par enfant (codes = motif_codes + commit.motif_code) :
-1. au moins un code WARN, un code inconnu, ou un statut REFUSE,
-   LEVIER_INTROUVABLE, VERIFY_KO sans code -> WARN
-2. sinon au moins un code TICKET -> TICKET
-3. sinon -> AUCUN (COUVERT, UN_SEUL_CORRECTIF, shadow, --no-push)
-
-Pour le parent, dans cet ordre :
-1. vérification verte -> AUCUN
-2. aucun résultat alors que c'est rouge -> WARN
-3. un enfant COMMITE avec pushed=true -> AUCUN, la boucle continue
-4. au moins un enfant TICKET -> TICKET ; les enfants WARN sont cités
-5. au moins un enfant WARN -> WARN
-6. sinon -> AUCUN
-
-enfants : microservice, famille, codes, triés par nom.
-Entrée mal formée (non dict, champ absent, bloc commit absent) -> WARN
-pour l'enfant s'il est inexploitable, jamais d'exception.
-</regles>
-
-<contraintes>
-- Fonction pure : ni réseau, ni fichier, ni os.environ, ni date.
-- Réutiliser MotifCode, Famille et FAMILLES. Ne modifier aucun fichier
-  existant.
-- Bibliothèque standard, unittest, tests d'abord : un test par règle,
-  l'ordre des priorités, et le cas réel fraudempa (msfrdvopread et
-  msfrdvopwrite ENVIRONNEMENT, msfrdvop CORRECTIF_ABSENT -> TICKET).
-- N'utilise pas git checkout, restore, reset, stash, add ou clean.
-- Ne commite pas et ne pousse pas.
-</contraintes>
-
-<format>
-1. Avant tout, réponds sans rien modifier : après le push de l'essai 2,
-   un pipeline de re-vérification est-il déclenché ? Cite le fichier, la
-   ligne et la condition.
-2. Tests en échec et leur diff, puis diff du code. Attends ma validation
-   à chaque fois.
-3. Tests ciblés, puis suite complète une seule fois.
-</format>
+Redonne aussi ta réponse à la question 1 : après le push de l'essai 2, un
+pipeline de re-vérification est-il déclenché ? Fichier, ligne, condition.
