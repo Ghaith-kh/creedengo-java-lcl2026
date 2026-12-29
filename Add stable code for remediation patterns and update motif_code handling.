@@ -1,11 +1,63 @@
-$JIRA = "https://<ton-site>.atlassian.net"
-$P = "<CLE_PROJET>"
-$mail = "<ton-email>"
-$s = Read-Host "Token" -AsSecureString
-$t = [Net.NetworkCredential]::new('', $s).Password
-$b = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("${mail}:$t"))
-$H = @{ Authorization = "Basic $b" }
+<objectif>
+Créer scripts/secupdate/jira_ticket.py : build_ticket(), fonction pure
+qui produit titre, description et labels d'un ticket Jira Cloud à partir
+d'une JiraDecision (action TICKET) et des rapports du parent.
+Aucun appel réseau, aucun branchement dans le pipeline.
+</objectif>
 
-(Invoke-RestMethod "$JIRA/rest/api/2/myself" -Headers $H).displayName
-(Invoke-RestMethod "$JIRA/rest/api/2/mypermissions?projectKey=$P&permissions=CREATE_ISSUES,ADD_COMMENTS" -Headers $H).permissions | ConvertTo-Json
-(Invoke-RestMethod "$JIRA/rest/api/2/issue/createmeta/$P/issuetypes" -Headers $H).issueTypes | Select id, name
+<regles>
+1. Titre, 200 caractères max, sur une ligne :
+   [Sécurité] <parent court> : <n> microservice(s) à corriger (MR !<iid>)
+2. Labels, sans espace :
+   - secupdate
+   - secupdate-<chemin complet du parent, "/" -> "-">-mr-<iid>
+3. Description en wiki markup (API v2), dans cet ordre :
+   a. À faire : une ligne par enfant, action selon son code
+   b. Contexte : parent, MR, SHA, pipeline
+   c. Détail par enfant : phase en échec, codes, tests en échec avec
+      root_cause, CVE restantes
+   d. Analyse IA (à vérifier) : catégorie, cause_racine, confiance
+   e. Essais : numéro, correctif, pipeline
+   f. Liens : MR, artifacts
+4. Table code -> action (constante) :
+   ENVIRONNEMENT : ajouter la propriété ou la valeur de test manquante
+     dans le microservice, sans y mettre de secret
+   CORRECTIF_ABSENT : analyser l'échec, aucun correctif automatique
+   CORRECTIF_REJETE : vérifier la proposition de l'IA, jugée non fiable
+   MONTEE_MAJEURE : décider de la montée majeure
+   LIB_SENSIBLE : valider la montée de la librairie sensible
+   LEVIER_INTROUVABLE : modifier le POM parent à la main
+   VERIFY_KO : corriger le build du parent avec la version proposée
+   POM_MANUEL : normaliser les fins de ligne du POM parent
+   DEJA_TENTE : chercher une autre solution, correctif déjà essayé
+   ESSAIS_EPUISES : reprendre la main, essais automatiques épuisés
+   Enfant WARN : relancer le pipeline, analyse du bot incomplète
+   Test : tout code de famille TICKET a une action.
+5. Texte venant d'un log, d'un test ou de l'IA : masqué avec la fonction
+   existante du bot, tronqué, dans {noformat}, balise {noformat}
+   neutralisée. Valeurs en ligne (noms, versions) : caractères wiki
+   échappés.
+6. Description : 30 000 caractères max, marqueur « … tronqué », jamais
+   de bloc {noformat} laissé ouvert. À faire et Liens toujours présents.
+7. Donnée absente ou mal formée -> « non disponible », sans exception.
+8. Liens : https uniquement, hôte du GitLab du projet ; sinon omis.
+</regles>
+
+<contraintes>
+- Fonction pure, bibliothèque standard, unittest, aucun fichier existant
+  modifié. Clé de projet, type et URL Jira n'apparaissent pas ici.
+- Tests d'abord : cas réel diagnostics_environnement.json ; essais
+  épuisés sans result.json ; secret factice masqué ; texte contenant
+  {noformat}, ${VAR}, [~user] et | ; troncature ; entrées vides ; même
+  entrée -> même sortie.
+- Pas de git checkout, restore, reset, stash, add ou clean, pas de
+  commit, pas de push.
+</contraintes>
+
+<format>
+1. Sans rien modifier : tableau donnée -> fichier JSON -> champ, ou
+   « absente », et la signature proposée. Attends ma validation.
+2. Tests et leurs échecs, puis arrêt.
+3. Diff du code, puis arrêt. Après validation : tests ciblés, suite
+   complète une seule fois, et la description générée pour le cas réel.
+</format>
