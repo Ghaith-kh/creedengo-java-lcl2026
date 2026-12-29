@@ -1,17 +1,23 @@
-Plan validé. Réponses :
-A1. git status en échec -> ERREUR_GIT.
-A2. Échec de build_trailers -> CONTROLE_IMPOSSIBLE.
-A3. diff du commit différent du diff vérifié -> DIFF_INATTENDU.
-A4. contrôle de version en échec -> CONTROLE_IMPOSSIBLE.
-A5. group_id ou artifact_id manquant -> CORRECTIF_REJETE, comme « version
-    proposée absente ». LIB_SENSIBLE seulement si la librairie est connue
-    et sensible. Le texte du motif ne change pas.
-A6. Dédoublonner, dans l'ordre d'apparition, dans add_motif_code.
+Tests validés, y compris les trois modifications d'assertions.
 
-Précision sur covered_block : il reprend le motif_code du candidat
-seulement si la décision reprise est COMMIT_REFUSE ou COMMIT_ECHEC. Si
-elle est COUVERT, motif_code reste null. Ajoute un test pour les deux cas.
-Ajoute aussi un test pour A5 et un pour A6.
+Avant le code : dans test_commit_en_echec_donne_erreur_git, remplace le
+hook pre-commit par un échec simulé de la commande de commit (mock du
+point d'appel déjà utilisé par les autres tests). Le test doit donner le
+même résultat sous Windows et sous Linux.
 
-Écris les tests, montre leur diff et les échecs, puis arrête-toi avant le
-code. Ne commite pas et ne pousse pas.
+Passe au code selon le plan et les réponses A1 à A6 :
+1. motifs.py, attempts.py et remediation.py uniquement.
+2. Textes des motifs, statuts, décisions et logique inchangés : seuls des
+   codes sont ajoutés.
+3. JSON : chaînes via .value, jamais l'objet Enum.
+4. Montre le diff complet et attends ma validation avant d'appliquer.
+
+Après validation :
+5. Lance les 5 fichiers de tests ciblés, plus les tests de attempts et
+   test_contrat_remediation. Confirme que version_actuelle_introuvable
+   échouait bien pour la bonne raison.
+6. S'ils sont verts, lance la suite complète une seule fois : nombre de
+   tests, résultat, git status --short.
+
+Ne modifie plus aucune assertion sans me le signaler. Ne commite pas et
+ne pousse pas.
