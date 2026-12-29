@@ -1,23 +1,11 @@
-Tests validés, y compris les trois modifications d'assertions.
-
-Avant le code : dans test_commit_en_echec_donne_erreur_git, remplace le
-hook pre-commit par un échec simulé de la commande de commit (mock du
-point d'appel déjà utilisé par les autres tests). Le test doit donner le
-même résultat sous Windows et sous Linux.
-
-Passe au code selon le plan et les réponses A1 à A6 :
-1. motifs.py, attempts.py et remediation.py uniquement.
-2. Textes des motifs, statuts, décisions et logique inchangés : seuls des
-   codes sont ajoutés.
-3. JSON : chaînes via .value, jamais l'objet Enum.
-4. Montre le diff complet et attends ma validation avant d'appliquer.
-
-Après validation :
-5. Lance les 5 fichiers de tests ciblés, plus les tests de attempts et
-   test_contrat_remediation. Confirme que version_actuelle_introuvable
-   échouait bien pour la bonne raison.
-6. S'ils sont verts, lance la suite complète une seule fois : nombre de
-   tests, résultat, git status --short.
-
-Ne modifie plus aucune assertion sans me le signaler. Ne commite pas et
-ne pousse pas.
+L'état du dépôt est réparé. Diff validé, applique le code.
+1. N'utilise plus git checkout, restore, reset, stash, add ou clean.
+2. Conserve les fins de ligne d'origine des 3 fichiers. Après
+   application, git diff --stat doit rester proche de 147 insertions et
+   46 suppressions. Sinon, arrête-toi.
+3. Montre le diff réel de la branche A5 (librairie sensible inconnue) et
+   de position_clone.
+4. Lance les tests ciblés, puis la suite complète une seule fois s'ils
+   sont verts. Donne le nombre de tests, le résultat et
+   git status --short.
+Ne commite pas et ne pousse pas.
