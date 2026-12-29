@@ -1,27 +1,11 @@
-Comportements validés. Un ajustement avant d'écrire le fichier : après
-l'essai 2, la remédiation est sautée, donc il n'y a aucun result.json et
-decide() renverrait WARN au lieu de TICKET.
+$JIRA = "https://<ton-site>.atlassian.net"
+$P = "<CLE_PROJET>"
+$mail = "<ton-email>"
+$s = Read-Host "Token" -AsSecureString
+$t = [Net.NetworkCredential]::new('', $s).Password
+$b = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("${mail}:$t"))
+$H = @{ Authorization = "Basic $b" }
 
-1. Signature :
-   decide(verification_rouge, resultats, *, essais_epuises=False,
-          enfants_rouges=())
-   enfants_rouges = noms des enfants en échec dans
-   final/verification.json, lus plus tard par l'appelant.
-2. Ordre des règles du parent :
-   a. verification_rouge ou essais_epuises non booléen -> WARN
-   b. vérification verte -> AUCUN
-   c. essais_epuises -> TICKET, code ESSAIS_EPUISES ; un Enfant TICKET
-      par nom de enfants_rouges, trié et dédoublonné. Liste vide ->
-      TICKET quand même.
-   d. ensuite, règles 2 à 6 inchangées.
-3. Tests d'abord : rouge + épuisés sans résultat -> TICKET ; vert +
-   épuisés -> AUCUN ; essais_epuises=None -> WARN ; noms non textuels
-   dans enfants_rouges -> pas d'exception ; sans les nouveaux
-   paramètres -> comportement inchangé.
-4. Écris ensuite jira_decision.py, lance test_jira_decision et
-   test_motif_codes, puis la suite complète une seule fois.
-5. Affiche le fichier jira_decision.py complet, le nombre de tests, le
-   résultat et git status --short.
-
-La fonction reste pure. Aucun fichier existant modifié. Mêmes
-interdictions git, pas de commit, pas de push.
+(Invoke-RestMethod "$JIRA/rest/api/2/myself" -Headers $H).displayName
+(Invoke-RestMethod "$JIRA/rest/api/2/mypermissions?projectKey=$P&permissions=CREATE_ISSUES,ADD_COMMENTS" -Headers $H).permissions | ConvertTo-Json
+(Invoke-RestMethod "$JIRA/rest/api/2/issue/createmeta/$P/issuetypes" -Headers $H).issueTypes | Select id, name
